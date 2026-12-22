@@ -35,10 +35,20 @@ const partialEventMapRequest = <T extends z.ZodTypeAny>(value: T) =>
 // to validate.
 const webhookPatchUrl = z.union([z.literal(''), z.string().url()])
 
+// An account with nothing registered gets `null` for every top-level map
+// (not just null leaves), and `.default({})` only replaces `undefined`. Fold
+// both null and undefined to `{}` so `WebhookSettings` keeps non-null maps.
+const eventMapOrEmpty = <T extends z.ZodTypeAny>(value: T) =>
+  partialEventMapResponse(value)
+    .nullish()
+    .transform((map): Partial<Record<WebhookEventType, z.infer<T> | null>> => map ?? {})
+
 export const schemaWebhookSettings = z.object({
-  webhook_url: partialEventMapResponse(z.string()).optional().default({}),
-  webhook_data_type: partialEventMapResponse(schemaWebhookDataType).optional().default({}),
-  webhook_enabled: partialEventMapResponse(z.boolean()).optional().default({}),
+  webhook_url: eventMapOrEmpty(z.string()),
+  webhook_data_type: eventMapOrEmpty(schemaWebhookDataType),
+  webhook_enabled: eventMapOrEmpty(z.boolean()),
+  // Sent by GHIN (null until registered). Exposed as-is; no behavior depends on it.
+  webhook_key: z.string().nullish(),
 })
 
 export type WebhookSettings = z.infer<typeof schemaWebhookSettings>
