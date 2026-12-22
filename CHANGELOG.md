@@ -1,5 +1,12 @@
 # ghin
 
+## 0.20.3
+
+### Patch Changes
+
+- b76ebc8: Narrow the webhook list `object_type` filter to the values GHIN accepts (`golfer`, `score`, `revision`, `club`, `crs`); `course` and `gpa` returned 400.
+- 161840e: `webhooks.list` no longer fails when the delivery log holds a test ping. Ping records are returned in a new `pings` array; `webhooks` keeps its shape.
+
 ## 0.20.2
 
 ### Patch Changes
