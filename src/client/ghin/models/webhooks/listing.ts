@@ -1,7 +1,9 @@
 import { z } from 'zod'
-import { schemaWebhookEnvelope, schemaWebhookEnvelopeObjectType } from './envelope'
+import { schemaWebhookEnvelope } from './envelope'
 
-export const schemaWebhooksListObjectType = schemaWebhookEnvelopeObjectType
+// GHIN's /user/webhooks.json 400s on 'course' and 'gpa', though both remain
+// webhook settings and envelope types.
+export const schemaWebhooksListObjectType = z.enum(['golfer', 'score', 'revision', 'club', 'crs'])
 export type WebhooksListObjectType = z.infer<typeof schemaWebhooksListObjectType>
 
 export const schemaWebhooksListEntityType = z.enum(['CrsCourse', 'CrsFacility', 'AssociationSeason', 'CrsTeeSet'])
