@@ -2372,7 +2372,7 @@ describe('GhinClient', () => {
     })
 
     it('should yield ok envelopes from a single page and stop', async () => {
-      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [envelope(1), envelope(2)] }))
+      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [envelope(1), envelope(2)], pings: [] }))
 
       const collected: number[] = []
       for await (const item of ghinClient.webhooks.iterateUndelivered({ per_page: 25 })) {
@@ -2387,8 +2387,8 @@ describe('GhinClient', () => {
     })
 
     it('should page until a partial page signals exhaustion', async () => {
-      const fullPage = { webhooks: [envelope(1), envelope(2)] }
-      const partialPage = { webhooks: [envelope(3)] }
+      const fullPage = { webhooks: [envelope(1), envelope(2)], pings: [] }
+      const partialPage = { webhooks: [envelope(3)], pings: [] }
       mockFetchCustomPath.mockResolvedValueOnce(ok(fullPage)).mockResolvedValueOnce(ok(partialPage))
 
       const collected: number[] = []
@@ -2402,7 +2402,7 @@ describe('GhinClient', () => {
     })
 
     it('should stop on the first empty page', async () => {
-      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [] }))
+      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [], pings: [] }))
 
       const collected: number[] = []
       for await (const item of ghinClient.webhooks.iterateUndelivered()) {
@@ -2414,7 +2414,7 @@ describe('GhinClient', () => {
     })
 
     it('should forward filters to list()', async () => {
-      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [] }))
+      mockFetchCustomPath.mockResolvedValueOnce(ok({ webhooks: [], pings: [] }))
 
       for await (const _item of ghinClient.webhooks.iterateUndelivered({
         per_page: 25,
@@ -2469,7 +2469,7 @@ describe('GhinClient', () => {
     it('should yield the envelopes it already read before a mid-scan list failure', async () => {
       const failure = new NetworkError('List failed', 500)
       mockFetchCustomPath
-        .mockResolvedValueOnce(ok({ webhooks: [envelope(1), envelope(2)] }))
+        .mockResolvedValueOnce(ok({ webhooks: [envelope(1), envelope(2)], pings: [] }))
         .mockResolvedValueOnce(err(failure))
 
       const collected: Array<number | string> = []
@@ -2484,7 +2484,7 @@ describe('GhinClient', () => {
       // Sticky mock: every page returns a full page so the loop never
       // terminates on its own. The hard cap (ITERATE_UNDELIVERED_MAX_PAGES)
       // is the only thing that stops it.
-      mockFetchCustomPath.mockResolvedValue(ok({ webhooks: [envelope(1), envelope(2)] }))
+      mockFetchCustomPath.mockResolvedValue(ok({ webhooks: [envelope(1), envelope(2)], pings: [] }))
 
       let drained = 0
       let capError: Error | undefined

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { schemaWebhookEnvelope } from './envelope'
+import { type WebhookPingRecord, schemaWebhookEnvelope, schemaWebhookPingRecord } from './envelope'
 
 // GHIN's /user/webhooks.json 400s on 'course' and 'gpa', though both remain
 // webhook settings and envelope types.
@@ -24,11 +24,25 @@ export const schemaWebhooksListRequest = z.object({
 
 export type WebhooksListRequest = z.input<typeof schemaWebhooksListRequest>
 
+// Test pings are split into `pings` so they neither fail the whole response nor
+// widen `webhooks`. Any other unknown row shape still fails validation.
 export const schemaWebhooksListResponse = z
   .object({
-    webhooks: z.array(schemaWebhookEnvelope),
+    webhooks: z.array(z.union([schemaWebhookEnvelope, schemaWebhookPingRecord])),
   })
   .passthrough()
+  .transform((response) => {
+    const webhooks: z.infer<typeof schemaWebhookEnvelope>[] = []
+    const pings: WebhookPingRecord[] = []
+    for (const row of response.webhooks) {
+      if ('object_type' in row.payload) {
+        webhooks.push(row as z.infer<typeof schemaWebhookEnvelope>)
+      } else {
+        pings.push(row as WebhookPingRecord)
+      }
+    }
+    return { ...response, webhooks, pings }
+  })
 
 export type WebhooksListResponse = z.infer<typeof schemaWebhooksListResponse>
 
