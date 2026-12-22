@@ -43,3 +43,22 @@ export type WebhookEnvelope<T = unknown> = {
   payload: WebhookEnvelopePayload<T>
   status: WebhookDeliveryStatus
 }
+
+// A test ping (`webhooks.test`) is also recorded in the delivery log. Its
+// payload is flat: no `object`, `object_type` or `action`.
+export const schemaWebhookPingRecord = z
+  .object({
+    id: z.number(),
+    payload: z
+      .object({
+        success: z.string(),
+        webhook_key: z.string(),
+        webhook_sent_at: z.string(),
+        environment: z.string(),
+      })
+      .passthrough(),
+    status: schemaWebhookDeliveryStatus,
+  })
+  .passthrough()
+
+export type WebhookPingRecord = z.infer<typeof schemaWebhookPingRecord>

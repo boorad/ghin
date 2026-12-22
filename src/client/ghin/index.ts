@@ -1455,7 +1455,8 @@ export class GhinClient {
         yield ok(envelope as unknown as WebhookEnvelope)
       }
 
-      if (response.webhooks.length < per_page) {
+      // Pings count toward GHIN's page size even though they are not yielded.
+      if (response.webhooks.length + response.pings.length < per_page) {
         return
       }
 
