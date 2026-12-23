@@ -1,15 +1,18 @@
 import type { Result } from 'neverthrow'
 import { err, ok } from 'neverthrow'
 import {
+  type WebhookDelivery,
   type WebhookEnvelope,
   type WebhookEnvelopePayload,
+  schemaWebhookDelivery,
   schemaWebhookEnvelope,
 } from '../client/ghin/models/webhooks'
 import { ValidationError } from '../errors'
 
 /**
- * Validates an inbound webhook body against the documented GHIN delivery
- * envelope and returns a typed result. The inner `payload.object` shape is
+ * Validates a row of the webhook delivery log (`{ id, payload, status }`) and
+ * returns a typed result. For the body GHIN POSTs to your URL, use
+ * `parseWebhookDelivery`. The inner `payload.object` shape is
  * not documented by USGA in Swagger; callers can narrow it by passing the
  * expected payload type, but no further validation happens here.
  *
@@ -29,4 +32,21 @@ export function parseWebhookEnvelope<T = unknown>(payload: unknown): Result<Webh
     payload: parsed.data.payload as WebhookEnvelopePayload<T>,
     status: parsed.data.status,
   })
+}
+
+/**
+ * Validates the body GHIN POSTs to the webhook URL and returns a typed result.
+ * It does not authenticate: compare `webhook_key` with the one your webhook
+ * settings return before acting on it.
+ *
+ * As above, the raw body is not attached to the ValidationError.
+ */
+export function parseWebhookDelivery<T = unknown>(body: unknown): Result<WebhookDelivery<T>, ValidationError> {
+  const parsed = schemaWebhookDelivery.safeParse(body)
+
+  if (!parsed.success) {
+    return err(new ValidationError(`Invalid webhook delivery: ${parsed.error.message}`))
+  }
+
+  return ok(parsed.data as WebhookDelivery<T>)
 }

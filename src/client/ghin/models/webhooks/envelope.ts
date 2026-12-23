@@ -44,6 +44,12 @@ export type WebhookEnvelope<T = unknown> = {
   status: WebhookDeliveryStatus
 }
 
+// The body GHIN POSTs to the webhook URL is flat: the listing envelope's
+// `payload` fields at top level, plus `webhook_id`. No `id` or `status`.
+export const schemaWebhookDelivery = schemaWebhookEnvelopePayload.extend({ webhook_id: z.number() })
+
+export type WebhookDelivery<T = unknown> = WebhookEnvelopePayload<T> & { webhook_id: number }
+
 // A test ping (`webhooks.test`) is also recorded in the delivery log. Its
 // payload is flat: no `object`, `object_type` or `action`.
 export const schemaWebhookPingRecord = z
