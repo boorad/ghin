@@ -1,11 +1,17 @@
 import { z } from 'zod'
 import { boolean, gender, number, string, teeSetSide } from '../../../../models'
 
-const schemaScorePostHoleDetail = z.object({
-  hole_number: number.min(1).max(18),
-  raw_score: number.min(1),
-  x_hole: boolean.optional(),
-})
+// USGA wants `raw_score: 0` with `x_hole: true`; any other hole needs a stroke.
+const schemaScorePostHoleDetail = z
+  .object({
+    hole_number: number.min(1).max(18),
+    raw_score: number.min(0),
+    x_hole: boolean.optional(),
+  })
+  .refine(({ raw_score, x_hole }) => x_hole === true || raw_score >= 1, {
+    message: 'raw_score must be at least 1 unless x_hole is true',
+    path: ['raw_score'],
+  })
 
 type ScorePostHoleDetail = z.infer<typeof schemaScorePostHoleDetail>
 const schemaScoreType = z.enum(['H', 'A', 'T'])
