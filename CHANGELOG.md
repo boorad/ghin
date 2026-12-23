@@ -1,5 +1,11 @@
 # ghin
 
+## 0.20.4
+
+### Patch Changes
+
+- e4bcfff: Hole-by-hole score posts accept `raw_score: 0` when `x_hole` is true, as USGA requires. Other holes still need at least 1.
+
 ## 0.20.3
 
 ### Patch Changes
