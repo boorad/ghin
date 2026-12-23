@@ -1,5 +1,11 @@
 # ghin
 
+## 0.21.0
+
+### Minor Changes
+
+- 84c3fc4: Add `parseWebhookDelivery` for the flat body GHIN POSTs to a webhook URL. `parseWebhookEnvelope` reads delivery log rows (`{ id, payload, status }`) and rejects that body.
+
 ## 0.20.4
 
 ### Patch Changes
