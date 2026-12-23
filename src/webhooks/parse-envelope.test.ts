@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ValidationError } from '../errors'
-import { parseWebhookEnvelope } from './parse-envelope'
+import { parseWebhookDelivery, parseWebhookEnvelope } from './parse-envelope'
 
 const makeEnvelope = (overrides: { payload?: Record<string, unknown>; id?: number; status?: string } = {}) => {
   const { payload: payloadOverrides, ...rest } = overrides
@@ -86,5 +86,32 @@ describe('parseWebhookEnvelope', () => {
   it('allows an array-valued object field (envelope still wraps a single delivery)', () => {
     const result = parseWebhookEnvelope(makeEnvelope({ payload: { object: [{ id: 1 }, { id: 2 }] } }))
     expect(result.isOk()).toBe(true)
+  })
+})
+
+describe('parseWebhookDelivery', () => {
+  const delivery = { ...makeEnvelope().payload, webhook_id: 1234567890 }
+
+  it('accepts the flat body GHIN posts', () => {
+    const result = parseWebhookDelivery(delivery)
+    expect(result.isOk()).toBe(true)
+    if (result.isOk()) {
+      expect(result.value.object_type).toBe('revision')
+      expect(result.value.webhook_id).toBe(1234567890)
+    }
+  })
+
+  it('rejects a delivery log row and a test ping', () => {
+    expect(parseWebhookDelivery(makeEnvelope()).isErr()).toBe(true)
+    const { object: _object, object_type: _type, action: _action, ...ping } = delivery
+    expect(parseWebhookDelivery({ ...ping, success: 'The webhook works properly!' }).isErr()).toBe(true)
+  })
+
+  it('keeps the webhook_key out of the error', () => {
+    const result = parseWebhookDelivery({ ...delivery, webhook_id: 'nope' })
+    expect(result.isErr()).toBe(true)
+    if (result.isErr()) {
+      expect(result.error.message).not.toContain(delivery.webhook_key)
+    }
   })
 })
